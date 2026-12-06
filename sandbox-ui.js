@@ -611,6 +611,11 @@
       const vp = elements.viewport;
 
       vp.addEventListener('pointerdown', (e) => {
+        // Ignore clicks on floating canvas UI overlays (wire action bar, zoom controls, badges)
+        if (e.target.closest('.wire-action-bar, .zoom-controls, .canvas-top-badges')) {
+          return;
+        }
+
         // 1. Check if clicking/tapping a port pin
         const portBtn = e.target.closest('.port');
         if (portBtn) {
