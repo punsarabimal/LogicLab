@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LogicLab">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="LogicLab — Offline-capable Progressive Web App for Logic Gates, Auto Truth Tables, and Step-by-Step Number System Conversions.">
+  <title>LogicLab — Logic Gates &amp; Number Systems</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top iOS Glass Navigation Header -->
+    <header class="top-header">
+      <div class="brand-group">
+        <img src="./icons/icon.svg" alt="LogicLab icon" class="brand-icon" width="32" height="32">
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-name">LogicLab</span>
+          </div>
+          <span class="brand-sub">Logic Gates &amp; Number Systems</span>
+        </div>
+      </div>
+
+      <nav class="segmented-nav" aria-label="Workspace mode">
+        <button type="button" class="seg-btn is-active" data-tab="sandbox" aria-selected="true">
+          <span class="seg-icon" aria-hidden="true">⚡</span>
+          <span>Logic Sandbox</span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="converter" aria-selected="false">
+          <span class="seg-icon" aria-hidden="true">🔢</span>
+          <span>Converter</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <span id="offline-pill" class="status-pill" title="Offline cache status">
+          <span class="status-dot"></span>
+          <span id="offline-pill-text">Offline Ready</span>
+        </span>
+        <button type="button" id="install-app-btn" class="ios-pill-btn primary" hidden>
+          Install App
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- TAB 1: INTERACTIVE LOGIC GATE SANDBOX -->
+      <section id="tab-sandbox" class="tab-panel is-active" aria-label="Interactive Logic Gate Sandbox">
+        <!-- Toolbar & Gate Palette -->
+        <div class="sandbox-toolbar">
+          <div class="palette-scroll" role="toolbar" aria-label="Add logic components">
+            <button type="button" class="gate-chip io-in" data-add-gate="INPUT">
+              <span class="chip-badge">0/1</span> Input
+            </button>
+            <button type="button" class="gate-chip io-out" data-add-gate="OUTPUT">
+              <span class="chip-badge">LED</span> Output
+            </button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <button type="button" class="gate-chip" data-add-gate="AND">AND</button>
+            <button type="button" class="gate-chip" data-add-gate="OR">OR</button>
+            <button type="button" class="gate-chip" data-add-gate="NOT">NOT</button>
+            <button type="button" class="gate-chip" data-add-gate="NAND">NAND</button>
+            <button type="button" class="gate-chip" data-add-gate="NOR">NOR</button>
+            <button type="button" class="gate-chip" data-add-gate="XOR">XOR</button>
+            <button type="button" class="gate-chip" data-add-gate="XNOR">XNOR</button>
+          </div>
+
+          <div class="toolbar-controls">
+            <label class="preset-select-wrap">
+              <span class="sr-only">Load Circuit Preset</span>
+              <select id="preset-select" class="ios-select" title="Load Circuit Preset">
+                <option value="half-adder">Preset: Half Adder</option>
+                <option value="de-morgan">Preset: De Morgan's Law</option>
+                <option value="nand-xor">Preset: XOR via NANDs</option>
+                <option value="majority">Preset: 3-Input Majority</option>
+                <option value="starter">Preset: Blank Starter</option>
+              </select>
+            </label>
+            <button type="button" id="clear-canvas-btn" class="ios-pill-btn subtle danger-text" title="Clear canvas">
+              Clear
+            </button>
+            <button type="button" id="toggle-inspector-btn" class="ios-pill-btn mobile-only" aria-expanded="false">
+              Truth Table
+            </button>
+          </div>
+        </div>
+
+        <!-- Sandbox Split View: Canvas + Truth Table Inspector -->
+        <div class="sandbox-workspace">
+          <div id="canvas-viewport" class="canvas-viewport">
+            <div id="canvas-stage" class="canvas-stage">
+              <svg id="wire-svg" class="wire-svg" aria-hidden="true"></svg>
+              <div id="node-layer" class="node-layer"></div>
+            </div>
+
+            <!-- Floating Delete Wire Button -->
+            <div id="wire-action-bar" class="wire-action-bar" hidden>
+              <button type="button" id="delete-wire-btn" class="ios-pill-btn danger">
+                Disconnect Wire
+              </button>
+            </div>
+
+            <!-- Floating Status & Hint -->
+            <div class="canvas-top-badges">
+              <span id="sim-status-badge" class="glass-badge">Live Signal</span>
+              <span class="glass-badge hint-badge">Drag nodes • Tap/drag pins to wire • Tap 0/1 to toggle</span>
+            </div>
+
+            <!-- Floating Zoom / Fit Pill -->
+            <div class="zoom-controls" aria-label="Canvas zoom controls">
+              <button type="button" id="zoom-out-btn" class="zoom-btn" title="Zoom out" aria-label="Zoom out">−</button>
+              <span id="zoom-label" class="zoom-label">100%</span>
+              <button type="button" id="zoom-in-btn" class="zoom-btn" title="Zoom in" aria-label="Zoom in">+</button>
+              <button type="button" id="zoom-fit-btn" class="zoom-btn fit-btn" title="Fit circuit to screen">Fit</button>
+            </div>
+          </div>
+
+          <!-- Right/Bottom Truth Table & Boolean Algebra Card -->
+          <aside id="inspector-panel" class="inspector-panel" aria-label="Boolean Expressions and Truth Table">
+            <div class="inspector-header">
+              <div>
+                <h2 class="panel-title">Circuit Analysis</h2>
+                <p class="panel-subtitle">Auto-generated Expressions &amp; Truth Table</p>
+              </div>
+              <button type="button" id="close-inspector-btn" class="ios-icon-btn mobile-only" aria-label="Close Truth Table">
+                ✕
+              </button>
+            </div>
+
+            <div class="inspector-section">
+              <h3 class="section-label">Boolean Expression</h3>
+              <div id="expr-list" class="expr-list"></div>
+            </div>
+
+            <div class="inspector-section truth-section">
+              <div class="section-label-row">
+                <h3 class="section-label">Truth Table</h3>
+                <span class="mini-hint">Tap a row to test</span>
+              </div>
+              <div id="truth-table-wrap" class="truth-table-wrap"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: REAL-TIME NUMBER SYSTEM CONVERTER -->
+      <section id="tab-converter" class="tab-panel" aria-label="Number System Converter">
+        <div class="converter-layout">
+          <!-- LEFT COLUMN: Base Tabs, Input, Examples & 4-Column Keypad -->
+          <div class="ios-card converter-left-col">
+            <div class="card-header-row">
+              <div>
+                <h1 class="panel-title">Number System Converter</h1>
+                <p class="panel-subtitle">Real-time Binary, Octal, Decimal &amp; Hexadecimal conversions</p>
+              </div>
+            </div>
+
+            <!-- Source Base Segmented Control -->
+            <div class="base-selector" role="radiogroup" aria-label="Input number system">
+              <button type="button" class="base-btn" data-from-base="2">
+                <span class="base-name">Binary</span>
+                <span class="base-sub">Base 2</span>
+              </button>
+              <button type="button" class="base-btn" data-from-base="8">
+                <span class="base-name">Octal</span>
+                <span class="base-sub">Base 8</span>
+              </button>
+              <button type="button" class="base-btn is-active" data-from-base="10">
+                <span class="base-name">Decimal</span>
+                <span class="base-sub">Base 10</span>
+              </button>
+              <button type="button" class="base-btn" data-from-base="16">
+                <span class="base-name">Hex</span>
+                <span class="base-sub">Base 16</span>
+              </button>
+            </div>
+
+            <!-- Main Number Input Field -->
+            <div class="conv-input-row">
+              <div class="conv-input-wrap">
+                <span id="input-base-tag" class="input-base-tag">DEC</span>
+                <input
+                  id="conv-input"
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="conv-input"
+                  value="45"
+                  placeholder="Enter number (e.g. 45 or 13.625)"
+                  aria-label="Number to convert"
+                >
+                <button type="button" id="conv-clear-btn" class="input-clear-btn" title="Clear input" aria-label="Clear input">✕</button>
+              </div>
+            </div>
+
+            <div id="conv-error" class="conv-error" hidden></div>
+
+            <!-- Quick Examples + Desktop Keypad Toggle -->
+            <div class="examples-toolbar">
+              <div class="example-chips-row">
+                <span class="chips-label">Examples:</span>
+                <button type="button" class="example-chip" data-ex-val="45" data-ex-base="10">45₁₀</button>
+                <button type="button" class="example-chip" data-ex-val="255" data-ex-base="10">255₁₀</button>
+                <button type="button" class="example-chip" data-ex-val="10110110" data-ex-base="2">10110110₂</button>
+                <button type="button" class="example-chip" data-ex-val="377" data-ex-base="8">377₈</button>
+                <button type="button" class="example-chip" data-ex-val="2F" data-ex-base="16">2F₁₆</button>
+                <button type="button" class="example-chip" data-ex-val="13.625" data-ex-base="10">13.625₁₀</button>
+              </div>
+              <button type="button" id="toggle-keypad-btn" class="ios-pill-btn subtle keypad-toggle-btn" aria-expanded="true" aria-controls="keypad-collapse">
+                Hide Keypad
+              </button>
+            </div>
+
+            <!-- Compact 4-Column Keypad -->
+            <div id="keypad-collapse" class="keypad-collapse">
+              <div id="smart-keypad" class="smart-keypad" aria-label="Base-aware 4-column digit keypad"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Stacked Conversion Result Cards -->
+          <div class="converter-right-col" aria-label="Conversion results">
+            <div class="ios-card result-card" data-result-base="2">
+              <div class="result-top">
+                <div class="result-title-group">
+                  <span class="result-badge base-2">BIN</span>
+                  <div>
+                    <div class="result-label">Binary <small>(Base 2)</small></div>
+                    <div id="res-2-meta" class="result-meta">6 bits</div>
+                  </div>
+                </div>
+                <div class="result-actions">
+                  <button type="button" class="steps-btn" data-view-steps-base="2">View steps</button>
+                  <button type="button" class="copy-btn" data-copy-base="2" title="Copy Binary">Copy</button>
+                </div>
+              </div>
+              <div id="res-2" class="result-value mono">101101</div>
+            </div>
+
+            <div class="ios-card result-card" data-result-base="8">
+              <div class="result-top">
+                <div class="result-title-group">
+                  <span class="result-badge base-8">OCT</span>
+                  <div>
+                    <div class="result-label">Octal <small>(Base 8)</small></div>
+                    <div class="result-meta">3-bit groups</div>
+                  </div>
+                </div>
+                <div class="result-actions">
+                  <button type="button" class="steps-btn" data-view-steps-base="8">View steps</button>
+                  <button type="button" class="copy-btn" data-copy-base="8" title="Copy Octal">Copy</button>
+                </div>
+              </div>
+              <div id="res-8" class="result-value mono">55</div>
+            </div>
+
+            <div class="ios-card result-card" data-result-base="10">
+              <div class="result-top">
+                <div class="result-title-group">
+                  <span class="result-badge base-10">DEC</span>
+                  <div>
+                    <div class="result-label">Decimal <small>(Base 10)</small></div>
+                    <div class="result-meta">Denary value</div>
+                  </div>
+                </div>
+                <div class="result-actions">
+                  <button type="button" class="steps-btn" data-view-steps-base="10">View steps</button>
+                  <button type="button" class="copy-btn" data-copy-base="10" title="Copy Decimal">Copy</button>
+                </div>
+              </div>
+              <div id="res-10" class="result-value mono">45</div>
+            </div>
+
+            <div class="ios-card result-card" data-result-base="16">
+              <div class="result-top">
+                <div class="result-title-group">
+                  <span class="result-badge base-16">HEX</span>
+                  <div>
+                    <div class="result-label">Hexadecimal <small>(Base 16)</small></div>
+                    <div class="result-meta">4-bit nibbles</div>
+                  </div>
+                </div>
+                <div class="result-actions">
+                  <button type="button" class="steps-btn" data-view-steps-base="16">View steps</button>
+                  <button type="button" class="copy-btn" data-copy-base="16" title="Copy Hex">Copy</button>
+                </div>
+              </div>
+              <div id="res-16" class="result-value mono">2D</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Expandable Step-by-Step Calculation Drawer / Modal -->
+    <div id="steps-modal" class="steps-modal" role="dialog" aria-modal="true" aria-labelledby="steps-modal-title" hidden>
+      <div id="steps-backdrop" class="steps-backdrop"></div>
+      <div class="steps-sheet">
+        <div class="steps-sheet-handle" aria-hidden="true"></div>
+        <div class="breakdown-header">
+          <div>
+            <h2 id="steps-modal-title" class="panel-title">Step-by-Step Calculation</h2>
+            <p id="breakdown-subtitle" class="panel-subtitle">Showing Decimal → Binary method</p>
+          </div>
+          <button type="button" id="close-steps-btn" class="ios-icon-btn" aria-label="Close steps">✕</button>
+        </div>
+
+        <div class="target-base-pills" role="tablist" aria-label="Target conversion steps">
+          <button type="button" class="target-pill is-active" data-to-base="2">→ Bin</button>
+          <button type="button" class="target-pill" data-to-base="8">→ Oct</button>
+          <button type="button" class="target-pill" data-to-base="10">→ Dec</button>
+          <button type="button" class="target-pill" data-to-base="16">→ Hex</button>
+        </div>
+
+        <div id="breakdown-body" class="breakdown-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="./logic-engine.js"></script>
+  <script src="./sandbox-ui.js"></script>
+  <script src="./converter.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
